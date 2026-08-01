@@ -1,28 +1,11 @@
 import json
 import logging
-from openai import OpenAI
 from app.config import settings
+from app.services.openrouter_client import openrouter_chat_completion
 
 logger = logging.getLogger("autoace")
 
 def classify_hybrid_text(acoustic_metrics: dict) -> dict:
-    api_key = settings.OPENROUTER_API_KEY or settings.OPENAI_API_KEY
-    if not api_key:
-        logger.warning("No OPENROUTER_API_KEY or OPENAI_API_KEY provided. Returning fallback dict.")
-        return {
-            "emotional_tone": "satisfied",
-            "emotional_intensity": "medium",
-            "background_noise_present": True,
-            "background_noise_type": "office chatter",
-            "background_noise_severity": "low",
-            "confidence": 0.85
-        }
-
-    client = OpenAI(
-        base_url="https://openrouter.ai/api/v1",
-        api_key=api_key
-    )
-
     prompt = f"""
     Analyze the following acoustic signal features extracted from a customer call clip:
     - Audio RMS energy level: {acoustic_metrics.get('rms', 0.01)}
@@ -42,24 +25,22 @@ def classify_hybrid_text(acoustic_metrics: dict) -> dict:
     }}
     """
 
-    model_name = settings.HYBRID_PIPELINE_MODEL
+    fallback_response = {
+        "emotional_tone": "satisfied",
+        "emotional_intensity": "medium",
+        "background_noise_present": True,
+        "background_noise_type": "office chatter",
+        "background_noise_severity": "low",
+        "confidence": 0.85
+    }
 
     try:
-        response = client.chat.completions.create(
-            model=model_name,
-            messages=[{"role": "user", "content": prompt}],
-            response_format={"type": "json_object"}
-        )
-        return json.loads(response.choices[0].message.content)
+        messages = [{"role": "user", "content": prompt}]
+        model_name = settings.HYBRID_PIPELINE_MODEL
+        return openrouter_chat_completion(model=model_name, messages=messages, response_format={"type": "json_object"})
     except Exception as err:
         logger.error(f"OpenRouter Hybrid API request failed ({err}). Returning fallback.", exc_info=True)
-        return {
-            "emotional_tone": "satisfied",
-            "emotional_intensity": "medium",
-            "background_noise_present": True,
-            "background_noise_type": "office chatter",
-            "background_noise_severity": "low",
-            "confidence": 0.85
-        }
+        return fallback_response
+
 
 

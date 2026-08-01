@@ -12,9 +12,6 @@ except ImportError:
 
 class Settings(BaseModel):
     OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "")
-
-    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
     MONGODB_URI: str = os.getenv("MONGODB_URI", "")
     CLERK_SECRET_KEY: str = os.getenv("CLERK_SECRET_KEY", "")
     COST_PER_AUDIO_MINUTE_CEILING: float = 0.003
