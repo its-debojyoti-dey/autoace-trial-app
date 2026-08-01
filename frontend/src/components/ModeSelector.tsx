@@ -7,10 +7,20 @@ interface Props {
 }
 
 export const ModeSelector: React.FC<Props> = ({ selectedMode, onSelectMode }) => {
+  const handleKeyDown = (e: React.KeyboardEvent, mode: string) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onSelectMode(mode);
+    }
+  };
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
       <div 
+        role="button"
+        tabIndex={0}
         onClick={() => onSelectMode('direct_gemini_flash')}
+        onKeyDown={(e) => handleKeyDown(e, 'direct_gemini_flash')}
         className={`p-5 rounded-xl border-2 cursor-pointer transition flex items-start gap-4 ${
           selectedMode === 'direct_gemini_flash' 
             ? 'border-indigo-600 bg-indigo-50/50' 
@@ -28,7 +38,10 @@ export const ModeSelector: React.FC<Props> = ({ selectedMode, onSelectMode }) =>
       </div>
 
       <div 
+        role="button"
+        tabIndex={0}
         onClick={() => onSelectMode('hybrid_gpt4o_mini')}
+        onKeyDown={(e) => handleKeyDown(e, 'hybrid_gpt4o_mini')}
         className={`p-5 rounded-xl border-2 cursor-pointer transition flex items-start gap-4 ${
           selectedMode === 'hybrid_gpt4o_mini' 
             ? 'border-indigo-600 bg-indigo-50/50' 
@@ -47,3 +60,4 @@ export const ModeSelector: React.FC<Props> = ({ selectedMode, onSelectMode }) =>
     </div>
   );
 };
+

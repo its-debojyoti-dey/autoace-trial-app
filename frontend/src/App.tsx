@@ -5,6 +5,7 @@ import { BatchUploader } from './components/BatchUploader';
 import axios from 'axios';
 
 const PUBLISHABLE_KEY = "pk_test_dummy_clerk_key";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
 export function App() {
   const [selectedMode, setSelectedMode] = useState<string>('direct_gemini_flash');
@@ -14,9 +15,13 @@ export function App() {
   useEffect(() => {
     if (!activeBatchId) return;
     const interval = setInterval(async () => {
-      const res = await axios.get(`http://localhost:8000/api/evaluations/batch/${activeBatchId}`);
-      setBatchData(res.data);
-      if (res.data.status === 'completed') clearInterval(interval);
+      try {
+        const res = await axios.get(`${API_BASE_URL}/api/evaluations/batch/${activeBatchId}`);
+        setBatchData(res.data);
+        if (res.data.status === 'completed') clearInterval(interval);
+      } catch (err) {
+        console.error('Failed to poll batch status:', err);
+      }
     }, 2000);
     return () => clearInterval(interval);
   }, [activeBatchId]);
@@ -44,7 +49,7 @@ export function App() {
             {batchData && (
               <div className="mt-8 bg-white p-6 rounded-xl border shadow-sm">
                 <h2 className="text-lg font-bold">Batch Status: {batchData.status} ({batchData.mode})</h2>
-                <p className="text-sm text-gray-600">Estimated Cost: ${batchData.total_cost.toFixed(4)} / $0.003 ceiling limit</p>
+                <p className="text-sm text-gray-600">Estimated Cost: ${(batchData.total_cost ?? 0).toFixed(4)} / $0.003 ceiling limit</p>
               </div>
             )}
           </SignedIn>

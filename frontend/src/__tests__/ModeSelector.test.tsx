@@ -20,10 +20,25 @@ describe('ModeSelector Component', () => {
     const handleSelect = vi.fn();
     render(<ModeSelector selectedMode="direct_gemini_flash" onSelectMode={handleSelect} />);
 
-    const hybridCard = screen.getByText('Hybrid Pipeline Engine').closest('div');
+    const hybridCard = screen.getByText('Hybrid Pipeline Engine').closest('[role="button"]');
     if (hybridCard) {
       fireEvent.click(hybridCard);
     }
     expect(handleSelect).toHaveBeenCalledWith('hybrid_gpt4o_mini');
   });
+
+  it('supports keyboard navigation and selection via Enter and Space keys', () => {
+    const handleSelect = vi.fn();
+    render(<ModeSelector selectedMode="direct_gemini_flash" onSelectMode={handleSelect} />);
+
+    const buttons = screen.getAllByRole('button');
+    expect(buttons).toHaveLength(2);
+
+    fireEvent.keyDown(buttons[1], { key: 'Enter' });
+    expect(handleSelect).toHaveBeenCalledWith('hybrid_gpt4o_mini');
+
+    fireEvent.keyDown(buttons[0], { key: ' ' });
+    expect(handleSelect).toHaveBeenCalledWith('direct_gemini_flash');
+  });
 });
+

@@ -7,6 +7,8 @@ interface Props {
   onBatchCreated: (batchId: string) => void;
 }
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+
 export const BatchUploader: React.FC<Props> = ({ selectedMode, onBatchCreated }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +24,7 @@ export const BatchUploader: React.FC<Props> = ({ selectedMode, onBatchCreated })
     formData.append('file', file);
 
     try {
-      const response = await axios.post(`http://localhost:8000/api/evaluations/batch?mode=${selectedMode}`, formData);
+      const response = await axios.post(`${API_BASE_URL}/api/evaluations/batch?mode=${selectedMode}`, formData);
       onBatchCreated(response.data.batch_id);
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to upload batch ZIP.');
