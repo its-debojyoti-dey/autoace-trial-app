@@ -52,30 +52,32 @@ export const ProgressTracker: React.FC<Props> = ({ status, totalFiles, processed
   };
 
   return (
-    <div className="bg-white border rounded-xl p-6 shadow-sm mb-6">
+    <div className="glass-panel border border-slate-800/80 rounded-2xl p-6 shadow-xl mb-6">
       <div className="flex justify-between items-center mb-4">
         <div>
-          <h3 className="text-base font-semibold text-gray-900">Batch Processing Status</h3>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <h3 className="text-base font-bold text-white">Batch Processing Status</h3>
+          <p className="text-xs text-slate-400 mt-0.5">
             {processedFiles} of {totalFiles} files ({percentage}%)
           </p>
+
         </div>
         <div>{renderStatusBadge()}</div>
       </div>
 
-      <div className="w-full bg-gray-100 rounded-full h-3 overflow-hidden">
+      <div className="w-full bg-slate-950/80 rounded-full h-3 p-0.5 border border-slate-800/80 overflow-hidden">
         <div
-          className={`h-full transition-all duration-500 ease-out ${
+          className={`h-full rounded-full transition-all duration-500 ease-out ${
             status === 'completed'
-              ? 'bg-emerald-500'
+              ? 'bg-gradient-to-r from-emerald-500 to-teal-400 shadow-[0_0_12px_rgba(16,185,129,0.5)]'
               : status === 'failed'
-              ? 'bg-red-500'
-              : 'bg-indigo-600'
+              ? 'bg-gradient-to-r from-red-600 to-rose-500'
+              : 'bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-400 animate-pulse'
           }`}
           style={{ width: `${percentage}%` }}
         />
       </div>
     </div>
+
   );
 };
 

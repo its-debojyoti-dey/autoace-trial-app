@@ -124,8 +124,14 @@ def get_database():
         
     try:
         if client is None:
-            client = AsyncIOMotorClient(mongodb_uri, serverSelectionTimeoutMS=1000)
-            db = client.get_default_database()
+            client = AsyncIOMotorClient(
+                mongodb_uri,
+                serverSelectionTimeoutMS=2000,
+                connectTimeoutMS=2000,
+                socketTimeoutMS=2000
+            )
+            # Fetch database from URI or default database
+            db = client.get_default_database() if client.get_default_database() is not None else client["autoace"]
             _is_connected = True
         return db
     except Exception as e:
@@ -133,6 +139,7 @@ def get_database():
         db = InMemoryDatabase()
         _is_connected = False
         return db
+
 
 
 

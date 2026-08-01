@@ -24,7 +24,8 @@ interface Props {
   mode?: string;
 }
 
-export const ResultsTable: React.FC<Props> = ({ results, mode }) => {
+export const ResultsTable: React.FC<Props> = ({ results }) => {
+
   const exportJSON = () => {
     const jsonStr = JSON.stringify(results, null, 2);
     const blob = new Blob([jsonStr], { type: 'application/json' });
@@ -83,97 +84,97 @@ export const ResultsTable: React.FC<Props> = ({ results, mode }) => {
   };
 
   return (
-    <div className="bg-white border rounded-xl p-6 shadow-sm mt-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+    <div className="glass-panel border border-slate-800/80 rounded-2xl p-6 shadow-xl mt-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pb-4 border-b border-slate-800/80">
         <div>
-          <h3 className="text-lg font-bold text-gray-900">Evaluation Results</h3>
-          <p className="text-xs text-gray-500 mt-0.5">
-            Detailed classification breakdown for {results.length} processed audio file{results.length === 1 ? '' : 's'}
+          <h3 className="text-lg font-bold text-white">Evaluation Results</h3>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Detailed classification breakdown for {results.length} processed audio clip{results.length === 1 ? '' : 's'}
           </p>
         </div>
         <div className="flex items-center gap-3">
           <button
             onClick={exportJSON}
-            className="inline-flex items-center gap-1.5 px-3 py-2 border rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition shadow-sm"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-slate-700/80 rounded-xl text-xs font-semibold text-slate-200 bg-slate-900/80 hover:bg-slate-800 hover:text-white transition shadow-lg"
           >
-            <FileJson className="w-4 h-4 text-indigo-600" /> Export JSON
+            <FileJson className="w-4 h-4 text-indigo-400" /> Export JSON
           </button>
           <button
             onClick={exportCSV}
-            className="inline-flex items-center gap-1.5 px-3 py-2 border rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition shadow-sm"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-slate-700/80 rounded-xl text-xs font-semibold text-slate-200 bg-slate-900/80 hover:bg-slate-800 hover:text-white transition shadow-lg"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-600" /> Export CSV
+            <FileSpreadsheet className="w-4 h-4 text-emerald-400" /> Export CSV
           </button>
         </div>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm text-gray-600 border-collapse">
+        <table className="w-full text-left text-sm text-slate-300 border-collapse">
           <thead>
-            <tr className="bg-gray-50 text-gray-700 font-semibold border-b">
-              <th className="py-3 px-4">File Name</th>
-              <th className="py-3 px-4">Status</th>
-              <th className="py-3 px-4">Tone & Intensity</th>
-              <th className="py-3 px-4">Audio Quality</th>
-              <th className="py-3 px-4">Noise & Overlap</th>
-              <th className="py-3 px-4 text-right">Confidence</th>
+            <tr className="bg-slate-950/50 text-slate-400 font-bold text-xs uppercase tracking-wider border-b border-slate-800/80">
+              <th className="py-3.5 px-4">File Name</th>
+              <th className="py-3.5 px-4">Status</th>
+              <th className="py-3.5 px-4">Tone & Intensity</th>
+              <th className="py-3.5 px-4">Audio Quality</th>
+              <th className="py-3.5 px-4">Noise & Overlap</th>
+              <th className="py-3.5 px-4 text-right">Confidence</th>
             </tr>
           </thead>
-          <tbody className="divide-y">
+          <tbody className="divide-y divide-slate-800/60">
             {results.map((item, idx) => {
               const res = item.result;
               return (
-                <tr key={idx} className="hover:bg-gray-50 transition">
-                  <td className="py-3.5 px-4 font-medium text-gray-900">{item.name}</td>
-                  <td className="py-3.5 px-4">
+                <tr key={idx} className="hover:bg-slate-800/40 transition">
+                  <td className="py-4 px-4 font-semibold text-white">{item.name}</td>
+                  <td className="py-4 px-4">
                     {item.status === 'success' ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
                         <CheckCircle className="w-3.5 h-3.5" /> Pass
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 bg-red-50 px-2.5 py-1 rounded-md">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-400 bg-red-500/10 border border-red-500/20 px-2.5 py-1 rounded-full">
                         <XCircle className="w-3.5 h-3.5" /> {item.error || 'Failed'}
                       </span>
                     )}
                   </td>
-                  <td className="py-3.5 px-4">
+                  <td className="py-4 px-4">
                     {res ? (
                       <div>
-                        <span className="font-semibold text-gray-800 capitalize">{res.emotional_tone || 'N/A'}</span>
-                        <span className="text-xs text-gray-500 ml-1.5 capitalize">({res.emotional_intensity || 'low'})</span>
+                        <span className="font-semibold text-white capitalize">{res.emotional_tone || 'N/A'}</span>
+                        <span className="text-xs text-slate-400 ml-1.5 capitalize">({res.emotional_intensity || 'low'})</span>
                       </div>
                     ) : (
-                      <span className="text-gray-400">-</span>
+                      <span className="text-slate-500">-</span>
                     )}
                   </td>
-                  <td className="py-3.5 px-4">
+                  <td className="py-4 px-4">
                     {res?.audio_quality ? (
                       <span
-                        className={`text-xs font-medium px-2 py-0.5 rounded capitalize ${
+                        className={`text-xs font-semibold px-2.5 py-1 rounded-full border capitalize ${
                           res.audio_quality === 'clear'
-                            ? 'bg-emerald-100 text-emerald-800'
+                            ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
                             : res.audio_quality === 'slightly_impaired'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-red-100 text-red-800'
+                            ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+                            : 'bg-red-500/10 text-red-300 border-red-500/30'
                         }`}
                       >
                         {res.audio_quality.replace('_', ' ')}
                       </span>
                     ) : (
-                      <span className="text-gray-400">-</span>
+                      <span className="text-slate-500">-</span>
                     )}
                   </td>
-                  <td className="py-3.5 px-4 text-xs text-gray-500">
+                  <td className="py-4 px-4 text-xs text-slate-400">
                     {res ? (
                       <div className="space-y-0.5">
                         <div>Noise: {res.background_noise_present ? `Yes (${res.background_noise_severity})` : 'No'}</div>
                         <div>Overlap: {res.speaker_overlap_present ? 'Yes' : 'No'} | Silence: {res.long_silence_present ? 'Yes' : 'No'}</div>
                       </div>
                     ) : (
-                      <span className="text-gray-400">-</span>
+                      <span className="text-slate-500">-</span>
                     )}
                   </td>
-                  <td className="py-3.5 px-4 text-right font-mono font-medium text-gray-800">
+                  <td className="py-4 px-4 text-right font-mono font-bold text-slate-200">
                     {res?.confidence !== undefined ? `${(res.confidence * 100).toFixed(0)}%` : '-'}
                   </td>
                 </tr>
@@ -183,6 +184,7 @@ export const ResultsTable: React.FC<Props> = ({ results, mode }) => {
         </table>
       </div>
     </div>
+
   );
 };
 

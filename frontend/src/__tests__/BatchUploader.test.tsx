@@ -6,9 +6,10 @@ import { BatchUploader } from '../components/BatchUploader';
 vi.mock('axios');
 const mockedAxios = axios as Mocked<typeof axios>;
 
-vi.mock('@clerk/clerk-react', () => ({
+vi.mock('@clerk/react', () => ({
   useAuth: () => ({ getToken: async () => 'test_token' }),
 }));
+
 
 describe('BatchUploader Component', () => {
   it('renders upload instructions and file input', () => {

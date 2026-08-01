@@ -42,8 +42,9 @@ describe('ResultsTable Component', () => {
   it('triggers JSON export on click', () => {
     const createObjectURLMock = vi.fn(() => 'blob:mock-url');
     const revokeObjectURLMock = vi.fn();
-    global.URL.createObjectURL = createObjectURLMock;
-    global.URL.revokeObjectURL = revokeObjectURLMock;
+    window.URL.createObjectURL = createObjectURLMock;
+    window.URL.revokeObjectURL = revokeObjectURLMock;
+
 
     render(<ResultsTable results={mockResults} />);
     const jsonBtn = screen.getByText('Export JSON');

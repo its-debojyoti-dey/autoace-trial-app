@@ -3,14 +3,15 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import App from '../App';
 
-vi.mock('@clerk/clerk-react', () => ({
+vi.mock('@clerk/react', () => ({
   ClerkProvider: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  SignedIn: ({ children }: { children: ReactNode }) => <div data-testid="signed-in">{children}</div>,
-  SignedOut: ({ children }: { children: ReactNode }) => <div data-testid="signed-out">{children}</div>,
+  Show: ({ when, children }: { when: string; children: ReactNode }) => <div data-testid={`show-${when}`}>{children}</div>,
   SignInButton: ({ children }: { children?: ReactNode }) => <div>{children || 'Sign In'}</div>,
+  SignUpButton: ({ children }: { children?: ReactNode }) => <div>{children || 'Sign Up'}</div>,
   UserButton: () => <div>UserButton</div>,
   useAuth: () => ({ getToken: async () => 'test_token' }),
 }));
+
 
 describe('App Component', () => {
   it('renders AutoAce title, mode selector, and batch uploader', () => {

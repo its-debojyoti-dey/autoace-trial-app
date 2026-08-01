@@ -10,6 +10,7 @@ htmlcov/
 *.egg-info/
 dist/
 build/
+venv/
 
 # Environment files & local configs
 .env
@@ -33,3 +34,7 @@ Thumbs.db
 tmp/
 temp/
 batches/
+
+test_audio_batch.zip
+test_audio_samples/
+
