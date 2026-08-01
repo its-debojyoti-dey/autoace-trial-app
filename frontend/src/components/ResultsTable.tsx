@@ -1,0 +1,189 @@
+import React from 'react';
+import { FileJson, FileSpreadsheet, CheckCircle, XCircle } from 'lucide-react';
+
+export interface BatchResultItem {
+  name: string;
+  status: 'success' | 'failed' | string;
+  error?: string | null;
+  result?: {
+    emotional_tone?: string;
+    emotional_intensity?: string;
+    background_noise_present?: boolean;
+    background_noise_type?: string;
+    background_noise_severity?: string;
+    audio_quality?: string;
+    speaker_overlap_present?: boolean;
+    long_silence_present?: boolean;
+    confidence?: number;
+    [key: string]: any;
+  } | null;
+}
+
+interface Props {
+  results: BatchResultItem[];
+  mode?: string;
+}
+
+export const ResultsTable: React.FC<Props> = ({ results, mode }) => {
+  const exportJSON = () => {
+    const jsonStr = JSON.stringify(results, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.href = url;
+    downloadAnchor.download = 'evaluation_results.json';
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportCSV = () => {
+    const headers = [
+      'File Name',
+      'Status',
+      'Emotional Tone',
+      'Emotional Intensity',
+      'Audio Quality',
+      'Background Noise',
+      'Noise Severity',
+      'Speaker Overlap',
+      'Long Silence',
+      'Confidence',
+      'Error'
+    ];
+
+    const rows = results.map(item => {
+      const res = item.result || {};
+      return [
+        `"${item.name}"`,
+        `"${item.status}"`,
+        `"${res.emotional_tone || ''}"`,
+        `"${res.emotional_intensity || ''}"`,
+        `"${res.audio_quality || ''}"`,
+        `"${res.background_noise_present ? 'Yes' : 'No'}"`,
+        `"${res.background_noise_severity || 'none'}"`,
+        `"${res.speaker_overlap_present ? 'Yes' : 'No'}"`,
+        `"${res.long_silence_present ? 'Yes' : 'No'}"`,
+        `"${res.confidence !== undefined ? res.confidence.toFixed(2) : ''}"`,
+        `"${item.error || ''}"`
+      ].join(',');
+    });
+
+    const csvStr = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.href = url;
+    downloadAnchor.download = 'evaluation_results.csv';
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="bg-white border rounded-xl p-6 shadow-sm mt-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+        <div>
+          <h3 className="text-lg font-bold text-gray-900">Evaluation Results</h3>
+          <p className="text-xs text-gray-500 mt-0.5">
+            Detailed classification breakdown for {results.length} processed audio file{results.length === 1 ? '' : 's'}
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={exportJSON}
+            className="inline-flex items-center gap-1.5 px-3 py-2 border rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition shadow-sm"
+          >
+            <FileJson className="w-4 h-4 text-indigo-600" /> Export JSON
+          </button>
+          <button
+            onClick={exportCSV}
+            className="inline-flex items-center gap-1.5 px-3 py-2 border rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition shadow-sm"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" /> Export CSV
+          </button>
+        </div>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm text-gray-600 border-collapse">
+          <thead>
+            <tr className="bg-gray-50 text-gray-700 font-semibold border-b">
+              <th className="py-3 px-4">File Name</th>
+              <th className="py-3 px-4">Status</th>
+              <th className="py-3 px-4">Tone & Intensity</th>
+              <th className="py-3 px-4">Audio Quality</th>
+              <th className="py-3 px-4">Noise & Overlap</th>
+              <th className="py-3 px-4 text-right">Confidence</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {results.map((item, idx) => {
+              const res = item.result;
+              return (
+                <tr key={idx} className="hover:bg-gray-50 transition">
+                  <td className="py-3.5 px-4 font-medium text-gray-900">{item.name}</td>
+                  <td className="py-3.5 px-4">
+                    {item.status === 'success' ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md">
+                        <CheckCircle className="w-3.5 h-3.5" /> Pass
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 bg-red-50 px-2.5 py-1 rounded-md">
+                        <XCircle className="w-3.5 h-3.5" /> {item.error || 'Failed'}
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-3.5 px-4">
+                    {res ? (
+                      <div>
+                        <span className="font-semibold text-gray-800 capitalize">{res.emotional_tone || 'N/A'}</span>
+                        <span className="text-xs text-gray-500 ml-1.5 capitalize">({res.emotional_intensity || 'low'})</span>
+                      </div>
+                    ) : (
+                      <span className="text-gray-400">-</span>
+                    )}
+                  </td>
+                  <td className="py-3.5 px-4">
+                    {res?.audio_quality ? (
+                      <span
+                        className={`text-xs font-medium px-2 py-0.5 rounded capitalize ${
+                          res.audio_quality === 'clear'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : res.audio_quality === 'slightly_impaired'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-red-100 text-red-800'
+                        }`}
+                      >
+                        {res.audio_quality.replace('_', ' ')}
+                      </span>
+                    ) : (
+                      <span className="text-gray-400">-</span>
+                    )}
+                  </td>
+                  <td className="py-3.5 px-4 text-xs text-gray-500">
+                    {res ? (
+                      <div className="space-y-0.5">
+                        <div>Noise: {res.background_noise_present ? `Yes (${res.background_noise_severity})` : 'No'}</div>
+                        <div>Overlap: {res.speaker_overlap_present ? 'Yes' : 'No'} | Silence: {res.long_silence_present ? 'Yes' : 'No'}</div>
+                      </div>
+                    ) : (
+                      <span className="text-gray-400">-</span>
+                    )}
+                  </td>
+                  <td className="py-3.5 px-4 text-right font-mono font-medium text-gray-800">
+                    {res?.confidence !== undefined ? `${(res.confidence * 100).toFixed(0)}%` : '-'}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+export default ResultsTable;

@@ -4,11 +4,12 @@ import zipfile
 import uuid
 import tempfile
 import shutil
-from fastapi import FastAPI, UploadFile, File, Form, BackgroundTasks, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, BackgroundTasks, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from app.models.schema import EvaluationMode
 from app.services.hybrid_pipeline import process_audio_clip
 from app.database import get_database
+from app.auth import verify_token
 
 app = FastAPI(title="AutoAce Audio Evaluation API")
 
@@ -20,13 +21,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-BATCH_STORE = {}
 
 @app.get("/api/health")
 def health_check():
     return {"status": "ok"}
 
-def run_batch_job(batch_id: str, extract_dir: str, audio_files: list[str], mode: EvaluationMode):
+
+async def run_batch_job(batch_id: str, extract_dir: str, audio_files: list[str], mode: EvaluationMode):
+    db = get_database()
     try:
         results = []
         total_cost = 0.0
@@ -50,17 +52,29 @@ def run_batch_job(batch_id: str, extract_dir: str, audio_files: list[str], mode:
                     "error": str(e)
                 })
 
-        BATCH_STORE[batch_id]["status"] = "completed"
-        BATCH_STORE[batch_id]["results"] = results
-        BATCH_STORE[batch_id]["total_cost"] = total_cost
+        await db["batches"].update_one(
+            {"batch_id": batch_id},
+            {"$set": {
+                "status": "completed",
+                "results": results,
+                "total_cost": total_cost
+            }}
+        )
+    except Exception as exc:
+        await db["batches"].update_one(
+            {"batch_id": batch_id},
+            {"$set": {"status": "failed", "error": str(exc)}}
+        )
     finally:
         shutil.rmtree(extract_dir, ignore_errors=True)
+
 
 @app.post("/api/evaluations/batch")
 async def upload_batch(
     background_tasks: BackgroundTasks,
     mode: EvaluationMode = EvaluationMode.DIRECT_GEMINI_FLASH,
-    file: UploadFile = File(...)
+    file: UploadFile = File(...),
+    user: dict = Depends(verify_token)
 ):
     if not file.filename or not file.filename.endswith(".zip"):
         raise HTTPException(status_code=400, detail="File must be a ZIP archive")
@@ -77,21 +91,32 @@ async def upload_batch(
     extracted_files = os.listdir(extract_dir)
     audio_files = [f for f in extracted_files if f.endswith((".wav", ".mp3", ".ogg"))]
 
-    BATCH_STORE[batch_id] = {
+    batch_record = {
         "batch_id": batch_id,
-        "mode": mode,
+        "mode": mode.value if hasattr(mode, "value") else mode,
         "status": "queued",
         "results": [],
         "total_files": len(audio_files),
         "total_cost": 0.0
     }
 
+    db = get_database()
+    await db["batches"].insert_one(batch_record)
+
     background_tasks.add_task(run_batch_job, batch_id, extract_dir, audio_files, mode)
 
     return {"batch_id": batch_id, "mode": mode, "status": "queued", "total_files": len(audio_files)}
 
+
 @app.get("/api/evaluations/batch/{batch_id}")
-def get_batch_status(batch_id: str):
-    if batch_id not in BATCH_STORE:
+async def get_batch_status(
+    batch_id: str,
+    user: dict = Depends(verify_token)
+):
+    db = get_database()
+    batch_record = await db["batches"].find_one({"batch_id": batch_id})
+    if not batch_record:
         raise HTTPException(status_code=404, detail="Batch not found")
-    return BATCH_STORE[batch_id]
+    record = dict(batch_record)
+    record.pop("_id", None)
+    return record

@@ -56,6 +56,35 @@ class InMemoryCollection:
             deleted_count = 0
         return DeleteResult()
 
+    async def update_one(self, filter_dict: dict, update_dict: dict, upsert: bool = False):
+        filter_dict = filter_dict or {}
+        for doc in self.docs:
+            if all(doc.get(k) == v for k, v in filter_dict.items()):
+                if "$set" in update_dict:
+                    doc.update(update_dict["$set"])
+                else:
+                    doc.update(update_dict)
+                class UpdateResult:
+                    matched_count = 1
+                    modified_count = 1
+                return UpdateResult()
+        if upsert:
+            new_doc = {**filter_dict}
+            if "$set" in update_dict:
+                new_doc.update(update_dict["$set"])
+            else:
+                new_doc.update(update_dict)
+            self.docs.append(new_doc)
+            class UpdateResult:
+                matched_count = 0
+                modified_count = 1
+                upserted_id = new_doc.get("_id")
+            return UpdateResult()
+        class UpdateResult:
+            matched_count = 0
+            modified_count = 0
+        return UpdateResult()
+
 
 class InMemoryDatabase:
     """In-memory database fallback when MongoDB is disconnected or unavailable."""

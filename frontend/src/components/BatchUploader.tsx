@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Upload, FileArchive, AlertCircle } from 'lucide-react';
+import { useAuth } from '@clerk/clerk-react';
 import axios from 'axios';
 
 interface Props {
@@ -12,6 +13,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000
 export const BatchUploader: React.FC<Props> = ({ selectedMode, onBatchCreated }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { getToken } = useAuth();
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -24,7 +26,12 @@ export const BatchUploader: React.FC<Props> = ({ selectedMode, onBatchCreated })
     formData.append('file', file);
 
     try {
-      const response = await axios.post(`${API_BASE_URL}/api/evaluations/batch?mode=${selectedMode}`, formData);
+      const token = (await getToken()) || 'pk_test_dummy_clerk_key';
+      const response = await axios.post(`${API_BASE_URL}/api/evaluations/batch?mode=${selectedMode}`, formData, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
       onBatchCreated(response.data.batch_id);
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to upload batch ZIP.');

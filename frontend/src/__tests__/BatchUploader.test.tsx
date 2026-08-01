@@ -6,6 +6,10 @@ import { BatchUploader } from '../components/BatchUploader';
 vi.mock('axios');
 const mockedAxios = axios as Mocked<typeof axios>;
 
+vi.mock('@clerk/clerk-react', () => ({
+  useAuth: () => ({ getToken: async () => 'test_token' }),
+}));
+
 describe('BatchUploader Component', () => {
   it('renders upload instructions and file input', () => {
     render(<BatchUploader selectedMode="direct_gemini_flash" onBatchCreated={vi.fn()} />);
@@ -15,7 +19,7 @@ describe('BatchUploader Component', () => {
     expect(screen.getByText('Select ZIP File')).toBeInTheDocument();
   });
 
-  it('handles zip upload successfully and calls onBatchCreated', async () => {
+  it('handles zip upload successfully and calls onBatchCreated with Auth header', async () => {
     const onBatchCreated = vi.fn();
     mockedAxios.post.mockResolvedValueOnce({
       data: { batch_id: 'batch-123-abc' },
@@ -31,7 +35,12 @@ describe('BatchUploader Component', () => {
     await waitFor(() => {
       expect(mockedAxios.post).toHaveBeenCalledWith(
         'http://localhost:8000/api/evaluations/batch?mode=hybrid_gpt4o_mini',
-        expect.any(FormData)
+        expect.any(FormData),
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            Authorization: expect.stringMatching(/^Bearer/),
+          }),
+        })
       );
       expect(onBatchCreated).toHaveBeenCalledWith('batch-123-abc');
     });

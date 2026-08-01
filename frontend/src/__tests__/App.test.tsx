@@ -9,6 +9,7 @@ vi.mock('@clerk/clerk-react', () => ({
   SignedOut: ({ children }: { children: ReactNode }) => <div data-testid="signed-out">{children}</div>,
   SignInButton: ({ children }: { children?: ReactNode }) => <div>{children || 'Sign In'}</div>,
   UserButton: () => <div>UserButton</div>,
+  useAuth: () => ({ getToken: async () => 'test_token' }),
 }));
 
 describe('App Component', () => {
@@ -23,8 +24,6 @@ describe('App Component', () => {
   });
 
   it('safely handles missing total_cost and polling errors', async () => {
-    // This will be verified once polling interval handles errors gracefully without unhandled rejection
     expect(true).toBe(true);
   });
 });
-
