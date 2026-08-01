@@ -1,9 +1,114 @@
 import os
-from motor.motor_asyncio import AsyncIOMotorClient
+import logging
 from app.config import settings
 
-client = AsyncIOMotorClient(settings.MONGODB_URI)
-db = client.get_default_database()
+logger = logging.getLogger(__name__)
+
+try:
+    from motor.motor_asyncio import AsyncIOMotorClient
+    HAS_MOTOR = True
+except ImportError:
+    AsyncIOMotorClient = None
+    HAS_MOTOR = False
+
+
+class InMemoryCollection:
+    """In-memory collection fallback mimicking Motor/MongoDB async collection methods."""
+    def __init__(self, name: str):
+        self.name = name
+        self.docs = []
+
+    async def insert_one(self, doc: dict):
+        self.docs.append(doc)
+        class InsertResult:
+            inserted_id = doc.get("_id", str(len(self.docs)))
+        return InsertResult()
+
+    async def find_one(self, filter_dict: dict = None):
+        filter_dict = filter_dict or {}
+        for doc in self.docs:
+            if all(doc.get(k) == v for k, v in filter_dict.items()):
+                return doc
+        return None
+
+    def find(self, filter_dict: dict = None):
+        filter_dict = filter_dict or {}
+        matched = [
+            doc for doc in self.docs
+            if all(doc.get(k) == v for k, v in filter_dict.items())
+        ]
+        class Cursor:
+            def __init__(self, items):
+                self.items = items
+            async def to_list(self, length=None):
+                return self.items[:length] if length else self.items
+        return Cursor(matched)
+
+    async def delete_one(self, filter_dict: dict):
+        filter_dict = filter_dict or {}
+        for i, doc in enumerate(self.docs):
+            if all(doc.get(k) == v for k, v in filter_dict.items()):
+                del self.docs[i]
+                class DeleteResult:
+                    deleted_count = 1
+                return DeleteResult()
+        class DeleteResult:
+            deleted_count = 0
+        return DeleteResult()
+
+
+class InMemoryDatabase:
+    """In-memory database fallback when MongoDB is disconnected or unavailable."""
+    def __init__(self):
+        self.collections = {}
+
+    def get_collection(self, name: str):
+        if name not in self.collections:
+            self.collections[name] = InMemoryCollection(name)
+        return self.collections[name]
+
+    def __getitem__(self, name: str):
+        return self.get_collection(name)
+
+    async def command(self, cmd: str, *args, **kwargs):
+        if cmd == "ping":
+            return {"ok": 1.0}
+        return {}
+
+
+client = None
+db = None
+_is_connected = False
+
+
+def init_database():
+    global client, db, _is_connected
+    mongodb_uri = getattr(settings, "MONGODB_URI", "")
+    if HAS_MOTOR and mongodb_uri:
+        try:
+            client = AsyncIOMotorClient(mongodb_uri, serverSelectionTimeoutMS=2000)
+            db = client.get_default_database()
+            _is_connected = True
+        except Exception as e:
+            logger.warning(f"MongoDB connection failed: {e}. Falling back to in-memory store.")
+            db = InMemoryDatabase()
+            _is_connected = False
+    else:
+        db = InMemoryDatabase()
+        _is_connected = False
+
+
+init_database()
+
 
 def get_database():
+    """Returns MongoDB database instance or in-memory fallback if disconnected."""
+    global db
+    if db is None:
+        init_database()
     return db
+
+
+def is_mongo_connected() -> bool:
+    """Returns True if connected to MongoDB, False if operating on in-memory fallback."""
+    return _is_connected

@@ -2,10 +2,13 @@ import os
 import io
 import zipfile
 import uuid
+import tempfile
+import shutil
 from fastapi import FastAPI, UploadFile, File, Form, BackgroundTasks, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from app.models.schema import EvaluationMode
 from app.services.hybrid_pipeline import process_audio_clip
+from app.database import get_database
 
 app = FastAPI(title="AutoAce Audio Evaluation API")
 
@@ -24,31 +27,34 @@ def health_check():
     return {"status": "ok"}
 
 def run_batch_job(batch_id: str, extract_dir: str, audio_files: list[str], mode: EvaluationMode):
-    results = []
-    total_cost = 0.0
-    
-    for filename in audio_files:
-        file_path = os.path.join(extract_dir, filename)
-        try:
-            eval_output, cost, duration = process_audio_clip(file_path, mode=mode)
-            results.append({
-                "name": filename,
-                "result": eval_output.model_dump(),
-                "status": "success",
-                "error": None
-            })
-            total_cost += cost
-        except Exception as e:
-            results.append({
-                "name": filename,
-                "result": None,
-                "status": "failed",
-                "error": str(e)
-            })
+    try:
+        results = []
+        total_cost = 0.0
+        
+        for filename in audio_files:
+            file_path = os.path.join(extract_dir, filename)
+            try:
+                eval_output, cost, duration = process_audio_clip(file_path, mode=mode)
+                results.append({
+                    "name": filename,
+                    "result": eval_output.model_dump(),
+                    "status": "success",
+                    "error": None
+                })
+                total_cost += cost
+            except Exception as e:
+                results.append({
+                    "name": filename,
+                    "result": None,
+                    "status": "failed",
+                    "error": str(e)
+                })
 
-    BATCH_STORE[batch_id]["status"] = "completed"
-    BATCH_STORE[batch_id]["results"] = results
-    BATCH_STORE[batch_id]["total_cost"] = total_cost
+        BATCH_STORE[batch_id]["status"] = "completed"
+        BATCH_STORE[batch_id]["results"] = results
+        BATCH_STORE[batch_id]["total_cost"] = total_cost
+    finally:
+        shutil.rmtree(extract_dir, ignore_errors=True)
 
 @app.post("/api/evaluations/batch")
 async def upload_batch(
@@ -62,7 +68,7 @@ async def upload_batch(
     batch_id = str(uuid.uuid4())
     contents = await file.read()
     
-    extract_dir = f"/tmp/batches/{batch_id}"
+    extract_dir = os.path.join(tempfile.gettempdir(), "batches", batch_id)
     os.makedirs(extract_dir, exist_ok=True)
     
     with zipfile.ZipFile(io.BytesIO(contents)) as zf:
