@@ -10,9 +10,10 @@ def openrouter_chat_completion(model: str, messages: list, response_format: dict
     """
     Pure HTTP Client for OpenRouter API eliminating all SDK dependencies (google-genai, openai).
     """
-    api_key = settings.OPENROUTER_API_KEY or settings.GEMINI_API_KEY or settings.OPENAI_API_KEY
+    api_key = settings.OPENROUTER_API_KEY
     if not api_key:
-        raise ValueError("No OpenRouter API key configured.")
+        raise ValueError("No OPENROUTER_API_KEY configured in environment settings.")
+
 
     url = "https://openrouter.ai/api/v1/chat/completions"
     payload = {
