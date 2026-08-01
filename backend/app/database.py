@@ -110,32 +110,30 @@ db = None
 _is_connected = False
 
 
-def init_database():
-    global client, db, _is_connected
-    mongodb_uri = getattr(settings, "MONGODB_URI", "")
-    if HAS_MOTOR and mongodb_uri:
-        try:
-            client = AsyncIOMotorClient(mongodb_uri, serverSelectionTimeoutMS=2000)
-            db = client.get_default_database()
-            _is_connected = True
-        except Exception as e:
-            logger.warning(f"MongoDB connection failed: {e}. Falling back to in-memory store.")
-            db = InMemoryDatabase()
-            _is_connected = False
-    else:
-        db = InMemoryDatabase()
-        _is_connected = False
-
-
-init_database()
-
-
 def get_database():
     """Returns MongoDB database instance or in-memory fallback if disconnected."""
-    global db
-    if db is None:
-        init_database()
-    return db
+    global db, client, _is_connected
+    mongodb_uri = getattr(settings, "MONGODB_URI", "")
+    use_in_memory = os.getenv("TESTING", "0") == "1" or not mongodb_uri or not HAS_MOTOR
+    
+    if use_in_memory:
+        if not isinstance(db, InMemoryDatabase):
+            db = InMemoryDatabase()
+            _is_connected = False
+        return db
+        
+    try:
+        if client is None:
+            client = AsyncIOMotorClient(mongodb_uri, serverSelectionTimeoutMS=1000)
+            db = client.get_default_database()
+            _is_connected = True
+        return db
+    except Exception as e:
+        logger.warning(f"MongoDB connection failed: {e}. Falling back to in-memory store.")
+        db = InMemoryDatabase()
+        _is_connected = False
+        return db
+
 
 
 def is_mongo_connected() -> bool:
