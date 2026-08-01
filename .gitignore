@@ -1,0 +1,35 @@
+# Dependency directories
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Environment files & local configs
+.env
+.env.local
+.env.*.local
+*.env
+
+# SDD & Superpowers scratch artifacts
+.superpowers/
+.planning/
+
+# OS / Editor generated files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Temporary batch directory artifacts
+tmp/
+temp/
+batches/
